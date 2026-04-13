@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CR-Mem 认知重构记忆系统</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh; color: #fff;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        h1 { text-align: center; margin: 30px 0; font-size: 2.5em; }
+        h1 span { color: #00d4ff; }
+        .card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 16px; padding: 24px;
+            margin-bottom: 20px; backdrop-filter: blur(10px);
+        }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab {
+            padding: 12px 24px; background: rgba(255,255,255,0.1);
+            border: none; border-radius: 8px; color: #fff; cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tab.active { background: #00d4ff; color: #1a1a2e; }
+        textarea, input {
+            width: 100%; padding: 12px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.3); color: #fff; margin-bottom: 10px;
+        }
+        textarea { min-height: 100px; resize: vertical; }
+        button.action {
+            padding: 12px 32px; background: #00d4ff; color: #1a1a2e;
+            border: none; border-radius: 8px; cursor: pointer;
+            font-weight: bold; transition: all 0.3s;
+        }
+        button.action:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,212,255,0.4); }
+        .results { margin-top: 20px; }
+        .result-item {
+            background: rgba(0,0,0,0.3); padding: 16px; border-radius: 8px;
+            margin-bottom: 10px; border-left: 4px solid #00d4ff;
+        }
+        .confidence { color: #00ff88; font-weight: bold; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
+        .stat-box { text-align: center; padding: 20px; background: rgba(0,0,0,0.3); border-radius: 12px; }
+        .stat-value { font-size: 2em; font-weight: bold; color: #00d4ff; }
+        .stat-label { color: #888; margin-top: 5px; }
+        .architecture { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .module {
+            padding: 15px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px; text-align: center; min-width: 120px;
+        }
+        .module.num { background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%); color: #1a1a2e; }
+        .arrow { font-size: 1.5em; color: #00d4ff; align-self: center; }
+        #memory-viz { min-height: 200px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧠 CR-Mem <span>认知重构记忆</span></h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('store')">存储记忆</button>
+            <button class="tab" onclick="switchTab('recall')">检索记忆</button>
+            <button class="tab" onclick="switchTab('stats')">统计</button>
+            <button class="tab" onclick="switchTab('arch')">架构</button>
+        </div>
+        
+        <!-- 存储记忆 -->
+        <div id="tab-store" class="card">
+            <h2>➕ 添加新记忆</h2>
+            <textarea id="store-content" placeholder="输入记忆内容..."></textarea>
+            <select id="store-type" style="padding: 12px; border-radius: 8px; background: rgba(0,0,0,0.3); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                <option value="episodic">情景记忆 (episodic)</option>
+                <option value="semantic">语义记忆 (semantic)</option>
+                <option value="procedural">程序记忆 (procedural)</option>
+            </select>
+            <br><br>
+            <button class="action" onclick="storeMemory()">存储</button>
+            <div id="store-result" class="results"></div>
+        </div>
+        
+        <!-- 检索记忆 -->
+        <div id="tab-recall" class="card" style="display:none">
+            <h2>🔍 检索记忆</h2>
+            <input type="text" id="recall-query" placeholder="输入查询内容...">
+            <button class="action" onclick="recallMemory()">检索</button>
+            <div id="recall-results" class="results"></div>
+        </div>
+        
+        <!-- 统计 -->
+        <div id="tab-stats" class="card" style="display:none">
+            <h2>📊 记忆统计</h2>
+            <div class="stats" id="stats-display">
+                <div class="stat-box"><div class="stat-value" id="stat-total">0</div><div class="stat-label">总记忆数</div></div>
+                <div class="stat-box"><div class="stat-value" id="stat-episodic">0</div><div class="stat-label">情景记忆</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-semantic">0</div><div class="stat-label">语义记忆</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-salience">0</div><div class="stat-label">平均显著性</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-procedural">0</div><div class="stat-label">程序记忆</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-working">0</div><div class="stat-label">工作记忆</div></div>
+            </div>
+            <br>
+            <button class="action" onclick="loadStats()">刷新</button>
+        </div>
+        
+        <!-- 架构 -->
+        <div id="tab-arch" class="card" style="display:none">
+            <h2>🏗️ 系统架构</h2>
+            <div class="architecture">
+                <div class="module num">① 查询</div>
+                <div class="arrow">→</div>
+                <div class="module">元认知调控</div>
+                <div class="arrow">→</div>
+                <div class="module">概率编码</div>
+                <div class="arrow">→</div>
+                <div class="module">Hopfield</div>
+                <div class="arrow">→</div>
+                <div class="module">GNN扩散</div>
+                <div class="arrow">→</div>
+                <div class="module">生成重构</div>
+                <div class="arrow">→</div>
+                <div class="module num">输出</div>
+            </div>
+            <br>
+            <h3>核心特性</h3>
+            <ul style="margin: 15px 0 0 20px; line-height: 2;">
+                <li>🤖 概率分布 N(μ, Σ) 替代固定向量</li>
+                <li>🕸️ Hopfield吸引子 + GNN扩散激活</li>
+                <li>✨ 生成式重构 (回忆=重建而非回放)</li>
+                <li>🔄 检索触发重固化 (动态演化)</li>
+                <li>📉 遗忘曲线 (Ebbinghaus曲线)</li>
+                <li>💫 突触可塑性 (Hebbian学习)</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script>
+        const API = 'http://localhost:8080';
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.card > div, .card').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById('tab-' + tab).style.display = 'block';
+            event.target.classList.add('active');
+            
+            if (tab === 'stats') loadStats();
+        }
+        
+        async function storeMemory() {
+            const content = document.getElementById('store-content').value;
+            const type = document.getElementById('store-type').value;
+            
+            try {
+                const res = await fetch(API + '/memory', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({content, type})
+                });
+                const data = await res.json();
+                document.getElementById('store-result').innerHTML = 
+                    `<div class="result-item">✅ 记忆已存储: ${data.id}</div>`;
+            } catch(e) {
+                document.getElementById('store-result').innerHTML = 
+                    `<div class="result-item">❌ API未运行，请先 python src/api.py</div>`;
+            }
+        }
+        
+        async function recallMemory() {
+            const query = document.getElementById('recall-query').value;
+            
+            try {
+                const res = await fetch(API + '/recall', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({query, top_k: 5})
+                });
+                const data = await res.json();
+                
+                let html = '<h3>检索结果:</h3>';
+                data.forEach(r => {
+                    html += `<div class="result-item">
+                        <div class="confidence">置信度: ${(r.confidence * 100).toFixed(1)}%</div>
+                        <div>${r.content}</div>
+                    </div>`;
+                });
+                document.getElementById('recall-results').innerHTML = html;
+            } catch(e) {
+                document.getElementById('recall-results').innerHTML = 
+                    `<div class="result-item">❌ API未运行</div>`;
+            }
+        }
+        
+        async function loadStats() {
+            try {
+                const res = await fetch(API + '/stats');
+                const data = await res.json();
+                
+                document.getElementById('stat-total').textContent = data.total_memories;
+                document.getElementById('stat-episodic').textContent = data.by_type?.episodic || 0;
+                document.getElementById('stat-semantic').textContent = data.by_type?.semantic || 0;
+                document.getElementById('stat-procedural').textContent = data.by_type?.procedural || 0;
+                document.getElementById('stat-working').textContent = data.by_type?.working || 0;
+                document.getElementById('stat-salience').textContent = data.avg_salience?.toFixed(2) || 0;
+            } catch(e) {
+                console.log('API not running');
+            }
+        }
+    </script>
+</body>
+</html>

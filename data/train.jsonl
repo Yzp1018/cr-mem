@@ -1,0 +1,10 @@
+{"id": "mem_001", "content": "昨天去了海边游泳", "type": "episodic", "salience": 0.8}
+{"id": "mem_002", "content": "Python是一种高级编程语言", "type": "semantic", "salience": 0.7}
+{"id": "mem_003", "content": "骑自行车需要保持平衡", "type": "procedural", "salience": 0.75}
+{"id": "mem_004", "content": "今天天气很晴朗", "type": "episodic", "salience": 0.5}
+{"id": "mem_005", "content": "水的化学式是H2O", "type": "semantic", "salience": 0.6}
+{"id": "mem_006", "content": "煮咖啡的方法: 研磨、加热、冲泡", "type": "procedural", "salience": 0.7}
+{"id": "mem_007", "content": "去年冬天去了哈尔滨看冰灯", "type": "episodic", "salience": 0.85}
+{"id": "mem_008", "content": "地球是太阳系第三颗行星", "type": "semantic", "salience": 0.65}
+{"id": "mem_009", "content": "游泳换气方法: 抬头吸气，低头呼气", "type": "procedural", "salience": 0.8}
+{"id": "mem_010", "content": "我爱吃火锅和烧烤", "type": "episodic", "salience": 0.7}
